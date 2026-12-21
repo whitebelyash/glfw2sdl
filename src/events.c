@@ -96,11 +96,64 @@ static void handleCharEvent(_GLFWwindow *window, const SDL_TextInputEvent *tev)
         Uint32 codepoint;
         p = utf8Next(p, &codepoint);
 
-        if (window->charCb)
-            window->charCb((GLFWwindow *)window, codepoint);
+        /* GLFW filters control characters from text input. */
+        if (codepoint < 32 || (codepoint > 126 && codepoint < 160))
+            continue;
+
         if (window->charModsCb)
             window->charModsCb((GLFWwindow *)window, codepoint, mods);
+        if (window->charCb)
+            window->charCb((GLFWwindow *)window, codepoint);
     }
+}
+
+static void handleEditingEvent(_GLFWwindow *window, const SDL_TextEditingEvent *eev)
+{
+    if (!window->preeditCb)
+        return;
+
+    int count = 0;
+    if (eev->text)
+    {
+        for (const char *q = eev->text; *q; )
+        {
+            Uint32 codepoint;
+            q = utf8Next(q, &codepoint);
+            count++;
+        }
+    }
+
+    unsigned int stackCodepoints[64];
+    unsigned int *codepoints = stackCodepoints;
+    if (count > (int)(sizeof(stackCodepoints) / sizeof(stackCodepoints[0])))
+    {
+        codepoints = malloc((size_t)count * sizeof(*codepoints));
+        if (!codepoints)
+            return;
+    }
+
+    int n = 0;
+    if (eev->text)
+    {
+        for (const char *q = eev->text; *q; )
+        {
+            Uint32 codepoint;
+            q = utf8Next(q, &codepoint);
+            codepoints[n++] = codepoint;
+        }
+    }
+
+    int caret = eev->start;
+    if (caret < 0 || caret > n)
+        caret = n;
+
+    int blockSize = n;
+    window->preeditCb((GLFWwindow *)window, n, codepoints,
+                      n > 0 ? 1 : 0, n > 0 ? &blockSize : NULL,
+                      0, caret);
+
+    if (codepoints != stackCodepoints)
+        free(codepoints);
 }
 
 static void handleMouseMotion(_GLFWwindow *window, const SDL_MouseMotionEvent *mev)
@@ -358,6 +411,14 @@ static void handleEvent(const SDL_Event *event)
             _GLFWwindow *window = _glfwFindWindowByID(event->text.windowID);
             if (window)
                 handleCharEvent(window, &event->text);
+            break;
+        }
+
+        case SDL_EVENT_TEXT_EDITING:
+        {
+            _GLFWwindow *window = _glfwFindWindowByID(event->edit.windowID);
+            if (window)
+                handleEditingEvent(window, &event->edit);
             break;
         }
 

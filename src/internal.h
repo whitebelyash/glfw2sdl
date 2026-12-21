@@ -119,8 +119,8 @@ typedef struct _GLFWwindow
     char **dropPaths;
     int dropPathCount, dropPathCapacity;
 
-    /* IME state (SDL3 exposes no preedit/candidate events; the input mode
-     * maps to SDL text input and the rect to SDL_SetTextInputArea) */
+    /* IME state (preedit/candidates are mapped from SDL text editing
+     * events in events.c; the rect maps to SDL_SetTextInputArea) */
     GLFWpreeditfun            preeditCb;
     GLFWimestatusfun          imeStatusCb;
     GLFWpreeditcandidatefun   preeditCandidateCb;

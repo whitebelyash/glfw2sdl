@@ -153,11 +153,13 @@ GLFWAPI void glfwSetInputMode(GLFWwindow *handle, int mode, int value)
             break;
 
         case GLFW_IME:
+            /* SDL ties IME activation to text input and offers no way to
+             * turn off the IME while keeping plain Unicode key input
+             * flowing.  Text input is always active (started at window
+             * creation), so only record the requested IME state here. */
             window->imeEnabled = value ? true : false;
-            if (value)
+            if (window->imeEnabled)
                 SDL_StartTextInput(window->sdlWindow);
-            else
-                SDL_StopTextInput(window->sdlWindow);
             break;
 
         default:
@@ -213,12 +215,12 @@ GLFWAPI int glfwRawMouseMotionSupported(void)
 }
 
 /* ------------------------------------------------------------------ */
-/* IME (stored state only)                                             */
+/* IME (preedit delivered, candidates stored only)                     */
 /*                                                                     */
-/* SDL3 reports text input but no preedit/candidate events, so these   */
-/* functions accept and store the IME configuration without ever       */
-/* delivering preedit callbacks.  Games that use IME for CJK text will  */
-/* still get final text via glfwSetCharCallback.                       */
+/* SDL3 delivers committed text through SDL_EVENT_TEXT_INPUT and       */
+/* preedit text through SDL_EVENT_TEXT_EDITING, both of which are      */
+/* forwarded to the GLFW callbacks in events.c.  Candidate lists are    */
+/* not exposed through glfwGetPreeditCandidate yet.                    */
 /* ------------------------------------------------------------------ */
 
 static void imeCheckInit(void)
@@ -304,8 +306,12 @@ GLFWAPI void glfwGetPreeditCursorRectangle(GLFWwindow *handle,
 
 GLFWAPI void glfwResetPreeditText(GLFWwindow *handle)
 {
-    /* No live IME session to reset through SDL; accepted for API parity. */
+    _GLFWwindow *window = (_GLFWwindow *)handle;
     imeCheckInit();
+    if (!_glfw.initialized)
+        return;
+
+    SDL_ClearComposition(window->sdlWindow);
 }
 
 GLFWAPI unsigned int *glfwGetPreeditCandidate(GLFWwindow *handle,

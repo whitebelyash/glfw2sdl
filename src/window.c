@@ -559,6 +559,13 @@ GLFWAPI GLFWwindow *glfwCreateWindow(int width, int height, const char *title,
     window->cursorMode = GLFW_CURSOR_NORMAL;
     window->virtualX = window->virtualY = 0.0;
 
+    /* GLFW always delivers Unicode character input through the character
+     * callback, while SDL only emits SDL_EVENT_TEXT_INPUT once text input
+     * has been started for the window.  Enable it by default; GLFW_IME
+     * (the IME toggle) can turn it off again explicitly. */
+    window->imeEnabled = true;
+    SDL_StartTextInput(window->sdlWindow);
+
     SDL_strlcpy(window->title, title ? title : "", sizeof(window->title));
 
     if (window->centerCursor && monitor == NULL)
