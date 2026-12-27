@@ -151,7 +151,8 @@ void _glfwInitKeyTables(void)
             m->scan >= 0 && m->scan < SDL_SCANCODE_COUNT)
         {
             sKeyToScan[m->key] = m->scan;
-            sScanToKey[m->scan] = m->key;
+            if (sScanToKey[m->scan] == GLFW_KEY_UNKNOWN)
+                sScanToKey[m->scan] = m->key;
         }
     }
 }
@@ -175,11 +176,22 @@ int _glfwScanToKey(SDL_Scancode scan)
  * reported; otherwise GLFW strips them from callback "mods" values. */
 int _glfwModsToGLFW(SDL_Keymod mods, bool lockKeyMods)
 {
-    const int mask = GLFW_MOD_SHIFT | GLFW_MOD_CONTROL | GLFW_MOD_ALT | GLFW_MOD_SUPER;
-    int result = (int)(mods & (SDL_KMOD_SHIFT | SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI));
+    int result = 0;
+    if (mods & SDL_KMOD_SHIFT)
+        result |= GLFW_MOD_SHIFT;
+    if (mods & SDL_KMOD_CTRL)
+        result |= GLFW_MOD_CONTROL;
+    if (mods & SDL_KMOD_ALT)
+        result |= GLFW_MOD_ALT;
+    if (mods & SDL_KMOD_GUI)
+        result |= GLFW_MOD_SUPER;
     if (lockKeyMods)
-        result |= (int)(mods & (SDL_KMOD_CAPS | SDL_KMOD_NUM));
-    (void) mask;
+    {
+        if (mods & SDL_KMOD_CAPS)
+            result |= GLFW_MOD_CAPS_LOCK;
+        if (mods & SDL_KMOD_NUM)
+            result |= GLFW_MOD_NUM_LOCK;
+    }
     return result;
 }
 
