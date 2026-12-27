@@ -270,6 +270,35 @@ int main(void)
         glfwGetError(NULL);
     }
 
+    /* GLFW 3.4+ cursor shapes, including those used by Minecraft 26.x. */
+    {
+        const int extraCursorShapes[] = {
+            GLFW_RESIZE_NWSE_CURSOR,
+            GLFW_RESIZE_NESW_CURSOR,
+            GLFW_RESIZE_ALL_CURSOR,
+            GLFW_NOT_ALLOWED_CURSOR
+        };
+        for (size_t i = 0;
+             i < sizeof(extraCursorShapes) / sizeof(extraCursorShapes[0]); i++)
+        {
+            glfwGetError(NULL);
+            GLFWcursor *extra = glfwCreateStandardCursor(extraCursorShapes[i]);
+            if (extra)
+            {
+                printf("ok   - glfwCreateStandardCursor(0x%08X)\n",
+                       extraCursorShapes[i]);
+                glfwDestroyCursor(extra);
+            }
+            else
+            {
+                CHECK(glfwGetError(NULL) == GLFW_PLATFORM_ERROR,
+                      "glfwCreateStandardCursor(0x%08X) fails only with "
+                      "GLFW_PLATFORM_ERROR on cursorless drivers",
+                      extraCursorShapes[i]);
+            }
+        }
+    }
+
     /* Callback registration round-trips */
     CHECK(glfwSetKeyCallback(window, NULL) == NULL,
           "glfwSetKeyCallback registers/returns previous");

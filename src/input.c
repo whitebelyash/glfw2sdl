@@ -540,6 +540,10 @@ GLFWAPI GLFWcursor *glfwCreateStandardCursor(int shape)
         case GLFW_HAND_CURSOR:      sdlShape = SDL_SYSTEM_CURSOR_POINTER;  break;
         case GLFW_HRESIZE_CURSOR:   sdlShape = SDL_SYSTEM_CURSOR_EW_RESIZE; break;
         case GLFW_VRESIZE_CURSOR:   sdlShape = SDL_SYSTEM_CURSOR_NS_RESIZE; break;
+        case GLFW_RESIZE_NWSE_CURSOR: sdlShape = SDL_SYSTEM_CURSOR_NWSE_RESIZE; break;
+        case GLFW_RESIZE_NESW_CURSOR: sdlShape = SDL_SYSTEM_CURSOR_NESW_RESIZE; break;
+        case GLFW_RESIZE_ALL_CURSOR:  sdlShape = SDL_SYSTEM_CURSOR_MOVE; break;
+        case GLFW_NOT_ALLOWED_CURSOR: sdlShape = SDL_SYSTEM_CURSOR_NOT_ALLOWED; break;
         default:
             _glfwInputError(GLFW_INVALID_ENUM, "Invalid standard cursor shape 0x%08X",
                             shape);
