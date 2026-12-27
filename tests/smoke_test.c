@@ -24,6 +24,7 @@ typedef unsigned long RRCrtc;
 typedef unsigned long RROutput;
 #include <GLFW/glfw3native.h>
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -230,10 +231,85 @@ int main(void)
     glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT);
     double mx = -1, my = -1;
     glfwGetCursorPos(window, &mx, &my);
-    CHECK(mx == 0.0 || mx != -1.0, "glfwGetCursorPos works");
-    glfwSetCursorPos(window, 10.0, 20.0);
-    glfwGetCursorPos(window, &mx, &my);
-    CHECK(mx == 10.0 && my == 20.0, "glfwSetCursorPos/GetCursorPos round-trip");
+    CHECK(mx != -1.0, "glfwGetCursorPos works");
+
+    glfwGetError(NULL);
+    glfwGetCursorPos(NULL, &mx, &my);
+    CHECK(glfwGetError(NULL) == GLFW_INVALID_VALUE,
+          "glfwGetCursorPos(NULL) raises GLFW_INVALID_VALUE");
+    CHECK(mx == 0.0 && my == 0.0,
+          "glfwGetCursorPos resets outputs on error");
+
+    glfwGetError(NULL);
+    glfwSetCursorPos(NULL, 1.0, 2.0);
+    CHECK(glfwGetError(NULL) == GLFW_INVALID_VALUE,
+          "glfwSetCursorPos(NULL) raises GLFW_INVALID_VALUE");
+
+    glfwGetError(NULL);
+    glfwSetCursorPos(window, NAN, 2.0);
+    CHECK(glfwGetError(NULL) == GLFW_INVALID_VALUE,
+          "glfwSetCursorPos rejects NaN");
+    glfwGetError(NULL);
+    glfwSetCursorPos(window, 1.0, INFINITY);
+    CHECK(glfwGetError(NULL) == GLFW_INVALID_VALUE,
+          "glfwSetCursorPos rejects infinity");
+
+    /* Hidden windows cannot have input focus: setting the cursor position
+     * is a silent no-op (like GLFW) and leaves no error. */
+    if (glfwGetWindowAttrib(window, GLFW_FOCUSED) == GLFW_FALSE)
+    {
+        double bx = 0.0, by = 0.0;
+        glfwGetCursorPos(window, &bx, &by);
+        glfwSetCursorPos(window, 10.0, 20.0);
+        glfwGetCursorPos(window, &mx, &my);
+        CHECK(mx == bx && my == by,
+              "glfwSetCursorPos is ignored without input focus");
+        CHECK(glfwGetError(NULL) == GLFW_NO_ERROR,
+              "ignored glfwSetCursorPos leaves no error");
+    }
+    else
+    {
+        printf("skip - unfocused glfwSetCursorPos check (window has focus)\n");
+    }
+
+    /* Show the window so focused cursor operations can be exercised where
+     * the video backend grants focus; the dummy driver grants it. */
+    glfwShowWindow(window);
+    glfwPollEvents();
+    if (glfwGetWindowAttrib(window, GLFW_FOCUSED) == GLFW_TRUE)
+    {
+        glfwSetCursorPos(window, 10.0, 20.0);
+        glfwGetCursorPos(window, &mx, &my);
+        CHECK(mx == 10.0 && my == 20.0,
+              "glfwSetCursorPos/GetCursorPos round-trip");
+
+        /* In disabled mode the position is virtual and unbounded. */
+        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+        glfwSetCursorPos(window, -1234.5, 9876.25);
+        glfwGetCursorPos(window, &mx, &my);
+        CHECK(mx == -1234.5 && my == 9876.25,
+              "disabled cursor position is virtual and unbounded");
+
+        /* Minecraft's sequence: set position, then change cursor mode. */
+        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+        glfwSetCursorPos(window, 123.0, 45.0);
+        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+        glfwGetCursorPos(window, &mx, &my);
+        CHECK(mx == 123.0 && my == 45.0,
+              "cursor position survives immediate mode toggle");
+        glfwSetCursorPos(window, 160.0, 120.0);
+        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+        glfwPollEvents();
+        glfwGetCursorPos(window, &mx, &my);
+        CHECK(mx == 160.0 && my == 120.0,
+              "cursor position survives disabled-to-normal toggle");
+        CHECK(glfwGetError(NULL) == GLFW_NO_ERROR,
+              "cursor warp operations leave no error");
+    }
+    else
+    {
+        printf("skip - focused glfwSetCursorPos checks (window not focused)\n");
+    }
 
     /* Clipboard (dummy driver: expects failure via error path is acceptable;
      * on a real X11/Wayland session it should round-trip). */

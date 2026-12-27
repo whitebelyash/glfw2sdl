@@ -7,6 +7,8 @@
 
 #include "internal.h"
 
+#include <float.h>
+
 /* ------------------------------------------------------------------ */
 /* Cursor application (used when the mouse enters a window, when the   */
 /* window regains focus and after every cursor-mode change)            */
@@ -448,6 +450,12 @@ GLFWAPI void glfwGetCursorPos(GLFWwindow *handle, double *xpos, double *ypos)
         return;
     }
 
+    if (!window)
+    {
+        _glfwInputError(GLFW_INVALID_VALUE, "Invalid window handle");
+        return;
+    }
+
     if (xpos) *xpos = window->virtualX;
     if (ypos) *ypos = window->virtualY;
 }
@@ -462,11 +470,41 @@ GLFWAPI void glfwSetCursorPos(GLFWwindow *handle, double xpos, double ypos)
         return;
     }
 
+    if (!window)
+    {
+        _glfwInputError(GLFW_INVALID_VALUE, "Invalid window handle");
+        return;
+    }
+
+    if (xpos != xpos || xpos < -DBL_MAX || xpos > DBL_MAX ||
+        ypos != ypos || ypos < -DBL_MAX || ypos > DBL_MAX)
+    {
+        _glfwInputError(GLFW_INVALID_VALUE,
+                        "Invalid cursor position %f %f", xpos, ypos);
+        return;
+    }
+
+    /* GLFW ignores cursor position changes while the window lacks input
+     * focus. */
+    if (!(SDL_GetWindowFlags(window->sdlWindow) & SDL_WINDOW_INPUT_FOCUS))
+        return;
+
     window->virtualX = xpos;
     window->virtualY = ypos;
 
-    if (!window->relativeMode)
-        SDL_WarpMouseInWindow(window->sdlWindow, (float)xpos, (float)ypos);
+    /* Clamp to float before casting because SDL takes float coordinates and
+     * an out-of-range double-to-float conversion is undefined. */
+    const float fx = xpos > FLT_MAX ? FLT_MAX
+                   : (xpos < -FLT_MAX ? -FLT_MAX : (float)xpos);
+    const float fy = ypos > FLT_MAX ? FLT_MAX
+                   : (ypos < -FLT_MAX ? -FLT_MAX : (float)ypos);
+
+    /* Warp even in GLFW_CURSOR_DISABLED mode: in SDL relative mode this does
+     * not move the system pointer, but updates the position SDL restores
+     * when relative mode is later disabled.  Minecraft calls
+     * glfwSetCursorPos() immediately before toggling the cursor mode, and
+     * relies on this to re-center the cursor when a menu opens. */
+    SDL_WarpMouseInWindow(window->sdlWindow, fx, fy);
 }
 
 /* ------------------------------------------------------------------ */
