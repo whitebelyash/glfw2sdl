@@ -139,6 +139,10 @@ int main(void)
     glfwDefaultWindowHints();
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
     glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
+    glfwWindowHint(GLFW_SOFT_FULLSCREEN, GLFW_TRUE);
+    glfwWindowHint(GLFW_SOFT_FULLSCREEN, GLFW_FALSE);
+    CHECK(glfwGetError(NULL) == GLFW_NO_ERROR,
+          "GLFW_SOFT_FULLSCREEN window hint is accepted");
 
     GLFWwindow *window = glfwCreateWindow(320, 240, "smoke test", NULL, NULL);
     CHECK(window != NULL, "glfwCreateWindow (client-api=NONE, hidden)");
@@ -166,6 +170,17 @@ int main(void)
     CHECK(glfwGetWindowAttrib(window, GLFW_VISIBLE) == GLFW_FALSE ||
           glfwGetWindowAttrib(window, GLFW_VISIBLE) == GLFW_TRUE,
           "glfwGetWindowAttrib(GLFW_VISIBLE) readable");
+
+    CHECK(glfwGetWindowAttrib(window, GLFW_SOFT_FULLSCREEN) == GLFW_FALSE,
+          "GLFW_SOFT_FULLSCREEN default attribute is false");
+    glfwSetWindowAttrib(window, GLFW_SOFT_FULLSCREEN, GLFW_TRUE);
+    CHECK(glfwGetWindowAttrib(window, GLFW_SOFT_FULLSCREEN) == GLFW_TRUE,
+          "GLFW_SOFT_FULLSCREEN attribute round-trips true");
+    glfwSetWindowAttrib(window, GLFW_SOFT_FULLSCREEN, GLFW_FALSE);
+    CHECK(glfwGetWindowAttrib(window, GLFW_SOFT_FULLSCREEN) == GLFW_FALSE,
+          "GLFW_SOFT_FULLSCREEN attribute round-trips false");
+    CHECK(glfwGetError(NULL) == GLFW_NO_ERROR,
+          "GLFW_SOFT_FULLSCREEN attribute changes leave no error");
 
     /* Input modes and state queries must round-trip. */
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);

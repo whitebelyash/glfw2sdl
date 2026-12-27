@@ -103,6 +103,7 @@ typedef struct _GLFWwindow
     SDL_Cursor *sdlCursor;                      /* custom cursor or NULL (default) */
     bool cursorEntered;
     bool fullscreen;
+    int softFullscreen;
     bool maximized, iconified;
 
     /* Callbacks */
