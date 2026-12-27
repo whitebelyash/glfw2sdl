@@ -24,12 +24,15 @@ GLFWAPI void glfwInitVulkanLoader(PFN_vkGetInstanceProcAddr loader)
 {
     /* SDL owns the Vulkan loader; a custom loader cannot be handed to it
      * before initialization.  Accept and remember for API compatibility. */
-    _glfw.vkLoader = (void *)loader;
+    _glfw.vkLoader = (void (*)(void))loader;
 }
 
 GLFWAPI GLFWvkproc glfwGetInstanceProcAddress(VkInstance instance,
                                               const char *procname)
 {
+    _GLFW_UNUSED(instance);
+    _GLFW_UNUSED(procname);
+
     if (!_glfw.initialized)
     {
         _glfwInputError(GLFW_NOT_INITIALIZED, "GLFW is not initialized");

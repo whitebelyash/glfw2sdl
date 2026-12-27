@@ -21,6 +21,15 @@
 #include <string.h>
 #include <stdio.h>
 
+#if defined(__GNUC__) || defined(__clang__)
+#define _GLFW_PRINTF_FORMAT(fmt, args) __attribute__((format(printf, fmt, args)))
+#else
+#define _GLFW_PRINTF_FORMAT(fmt, args)
+#endif
+
+/* Mark parameters that exist only for API compatibility as intentionally unused. */
+#define _GLFW_UNUSED(x) ((void)(x))
+
 /* ------------------------------------------------------------------ */
 /* Sticky input sentinel (matches GLFW semantics: a sticky press is    */
 /* reported once by the next state query, then cleared).               */
@@ -188,8 +197,8 @@ typedef struct _GLFWglobal
     GLFWallocator allocator;
 
     /* Custom Vulkan loader supplied via glfwInitVulkanLoader (stored as a
-     * plain address; SDL owns the loader, so this is compatibility only). */
-    void *vkLoader;
+     * function pointer; SDL owns the loader, so this is compatibility only). */
+    void (*vkLoader)(void);
 
     /* SDL_Log redirection installed by glfwInit and restored by
      * glfwTerminate (boot diagnostics -> stdout, see log.c). */
@@ -219,7 +228,8 @@ extern _GLFWglobal _glfw;
 /* ------------------------------------------------------------------ */
 
 /* error.c */
-void _glfwInputError(int error, const char *format, ...) __attribute__((format(printf, 2, 3)));
+void _glfwInputError(int error, const char *format, ...) _GLFW_PRINTF_FORMAT(2, 3);
+char *_glfwStrdup(const char *string);
 
 /* keys.c -- bidirectional key mapping */
 void _glfwInitKeyTables(void);

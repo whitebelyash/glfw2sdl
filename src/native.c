@@ -139,16 +139,19 @@ static void nativeUnavailable(void)
 
 GLFWAPI const char *glfwGetWin32Adapter(GLFWmonitor *monitor)
 {
+    _GLFW_UNUSED(monitor);
     NATIVE_ENTER();
 }
 
 GLFWAPI const char *glfwGetWin32Monitor(GLFWmonitor *monitor)
 {
+    _GLFW_UNUSED(monitor);
     NATIVE_ENTER();
 }
 
 GLFWAPI HWND glfwGetWin32Window(GLFWwindow *window)
 {
+    _GLFW_UNUSED(window);
     NATIVE_ENTER();
 }
 
@@ -158,6 +161,7 @@ GLFWAPI HWND glfwGetWin32Window(GLFWwindow *window)
 
 GLFWAPI HGLRC glfwGetWGLContext(GLFWwindow *window)
 {
+    _GLFW_UNUSED(window);
     NATIVE_ENTER();
 }
 
@@ -167,16 +171,19 @@ GLFWAPI HGLRC glfwGetWGLContext(GLFWwindow *window)
 
 GLFWAPI CGDirectDisplayID glfwGetCocoaMonitor(GLFWmonitor *monitor)
 {
+    _GLFW_UNUSED(monitor);
     NATIVE_ENTER_ZERO();
 }
 
 GLFWAPI id glfwGetCocoaWindow(GLFWwindow *window)
 {
+    _GLFW_UNUSED(window);
     NATIVE_ENTER();
 }
 
 GLFWAPI id glfwGetCocoaView(GLFWwindow *window)
 {
+    _GLFW_UNUSED(window);
     NATIVE_ENTER();
 }
 
@@ -186,6 +193,7 @@ GLFWAPI id glfwGetCocoaView(GLFWwindow *window)
 
 GLFWAPI id glfwGetNSGLContext(GLFWwindow *window)
 {
+    _GLFW_UNUSED(window);
     NATIVE_ENTER();
 }
 
@@ -200,16 +208,19 @@ GLFWAPI Display *glfwGetX11Display(void)
 
 GLFWAPI RRCrtc glfwGetX11Adapter(GLFWmonitor *monitor)
 {
+    _GLFW_UNUSED(monitor);
     NATIVE_ENTER_ZERO();
 }
 
 GLFWAPI RROutput glfwGetX11Monitor(GLFWmonitor *monitor)
 {
+    _GLFW_UNUSED(monitor);
     NATIVE_ENTER_ZERO();
 }
 
 GLFWAPI Window glfwGetX11Window(GLFWwindow *window)
 {
+    _GLFW_UNUSED(window);
     NATIVE_ENTER_ZERO();
 }
 
@@ -217,6 +228,7 @@ GLFWAPI Window glfwGetX11Window(GLFWwindow *window)
  * error like the other stubs.  The string is ignored. */
 GLFWAPI void glfwSetX11SelectionString(const char *string)
 {
+    _GLFW_UNUSED(string);
     NATIVE_ENTER_VOID();
 }
 
@@ -231,16 +243,20 @@ GLFWAPI const char *glfwGetX11SelectionString(void)
 
 GLFWAPI GLXContext glfwGetGLXContext(GLFWwindow *window)
 {
+    _GLFW_UNUSED(window);
     NATIVE_ENTER();
 }
 
 GLFWAPI GLXWindow glfwGetGLXWindow(GLFWwindow *window)
 {
+    _GLFW_UNUSED(window);
     NATIVE_ENTER_ZERO();
 }
 
 GLFWAPI int glfwGetGLXFBConfig(GLFWwindow *window, GLXFBConfig *config)
 {
+    _GLFW_UNUSED(window);
+    _GLFW_UNUSED(config);
     NATIVE_ENTER_FALSE();
 }
 
@@ -255,11 +271,13 @@ GLFWAPI struct wl_display *glfwGetWaylandDisplay(void)
 
 GLFWAPI struct wl_output *glfwGetWaylandMonitor(GLFWmonitor *monitor)
 {
+    _GLFW_UNUSED(monitor);
     NATIVE_ENTER();
 }
 
 GLFWAPI struct wl_surface *glfwGetWaylandWindow(GLFWwindow *window)
 {
+    _GLFW_UNUSED(window);
     NATIVE_ENTER();
 }
 
@@ -274,16 +292,20 @@ GLFWAPI EGLDisplay glfwGetEGLDisplay(void)
 
 GLFWAPI EGLContext glfwGetEGLContext(GLFWwindow *window)
 {
+    _GLFW_UNUSED(window);
     NATIVE_ENTER();
 }
 
 GLFWAPI EGLSurface glfwGetEGLSurface(GLFWwindow *window)
 {
+    _GLFW_UNUSED(window);
     NATIVE_ENTER();
 }
 
 GLFWAPI int glfwGetEGLConfig(GLFWwindow *window, EGLConfig *config)
 {
+    _GLFW_UNUSED(window);
+    _GLFW_UNUSED(config);
     NATIVE_ENTER_FALSE();
 }
 
@@ -294,6 +316,11 @@ GLFWAPI int glfwGetEGLConfig(GLFWwindow *window, EGLConfig *config)
 GLFWAPI int glfwGetOSMesaColorBuffer(GLFWwindow *window, int *width,
                                      int *height, int *format, void **buffer)
 {
+    _GLFW_UNUSED(window);
+    _GLFW_UNUSED(width);
+    _GLFW_UNUSED(height);
+    _GLFW_UNUSED(format);
+    _GLFW_UNUSED(buffer);
     NATIVE_ENTER_FALSE();
 }
 
@@ -301,10 +328,16 @@ GLFWAPI int glfwGetOSMesaDepthBuffer(GLFWwindow *window, int *width,
                                      int *height, int *bytesPerValue,
                                      void **buffer)
 {
+    _GLFW_UNUSED(window);
+    _GLFW_UNUSED(width);
+    _GLFW_UNUSED(height);
+    _GLFW_UNUSED(bytesPerValue);
+    _GLFW_UNUSED(buffer);
     NATIVE_ENTER_FALSE();
 }
 
 GLFWAPI OSMesaContext glfwGetOSMesaContext(GLFWwindow *window)
 {
+    _GLFW_UNUSED(window);
     NATIVE_ENTER();
 }

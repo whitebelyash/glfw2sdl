@@ -263,7 +263,13 @@ static void addDropPath(_GLFWwindow *window, const char *path)
         window->dropPaths = grown;
         window->dropPathCapacity = cap;
     }
-    window->dropPaths[window->dropPathCount++] = strdup(path);
+    char *copy = _glfwStrdup(path);
+    if (!copy)
+    {
+        _glfwInputError(GLFW_OUT_OF_MEMORY, "Out of memory");
+        return;
+    }
+    window->dropPaths[window->dropPathCount++] = copy;
 }
 
 static void fireDrop(_GLFWwindow *window)

@@ -23,7 +23,7 @@ static char *_hintStringWaylandAppId;
 static void setHintString(char **slot, const char *value)
 {
     free(*slot);
-    *slot = value ? strdup(value) : NULL;
+    *slot = value ? _glfwStrdup(value) : NULL;
 }
 
 #define HINT_BOOL(hintmac, field) \

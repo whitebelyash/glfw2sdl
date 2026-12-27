@@ -121,7 +121,7 @@ int main(void)
 
         const GLFWgammaramp *ramp = glfwGetGammaRamp(primary);
         CHECK(ramp != NULL && ramp->size == 256, "glfwGetGammaRamp size=%d",
-              ramp ? ramp->size : -1);
+              ramp ? (int)ramp->size : -1);
     }
 
     /* Joystick enumeration must not crash and must be consistent. */

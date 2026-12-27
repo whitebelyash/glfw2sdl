@@ -54,3 +54,15 @@ GLFWAPI GLFWerrorfun glfwSetErrorCallback(GLFWerrorfun callback)
     gErrorCallback = callback;
     return previous;
 }
+
+char *_glfwStrdup(const char *string)
+{
+    if (!string)
+        return NULL;
+
+    const size_t len = strlen(string) + 1;
+    char *copy = malloc(len);
+    if (copy)
+        memcpy(copy, string, len);
+    return copy;
+}

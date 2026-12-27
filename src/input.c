@@ -317,6 +317,8 @@ GLFWAPI void glfwResetPreeditText(GLFWwindow *handle)
 GLFWAPI unsigned int *glfwGetPreeditCandidate(GLFWwindow *handle,
                                               int index, int *textCount)
 {
+    _GLFW_UNUSED(handle);
+    _GLFW_UNUSED(index);
     if (textCount) *textCount = 0;
     imeCheckInit();
     /* Preedit candidates are only produced on Windows in real GLFW; the
@@ -640,6 +642,7 @@ GLFWAPI void glfwSetCursor(GLFWwindow *handle, GLFWcursor *cursorHandle)
 
 GLFWAPI void glfwSetClipboardString(GLFWwindow *handle, const char *string)
 {
+    _GLFW_UNUSED(handle);
     if (!_glfw.initialized)
     {
         _glfwInputError(GLFW_NOT_INITIALIZED, "GLFW is not initialized");
@@ -654,6 +657,7 @@ GLFWAPI void glfwSetClipboardString(GLFWwindow *handle, const char *string)
 
 GLFWAPI const char *glfwGetClipboardString(GLFWwindow *handle)
 {
+    _GLFW_UNUSED(handle);
     if (!_glfw.initialized)
     {
         _glfwInputError(GLFW_NOT_INITIALIZED, "GLFW is not initialized");
