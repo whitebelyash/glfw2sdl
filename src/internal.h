@@ -34,7 +34,7 @@
 /* Sticky input sentinel (matches GLFW semantics: a sticky press is    */
 /* reported once by the next state query, then cleared).               */
 /* ------------------------------------------------------------------ */
-#define _GLFW_STICK_PRESS 2
+#define _GLFW_STICK_PRESS 3
 
 /* ------------------------------------------------------------------ */
 /* Monitor                                                             */

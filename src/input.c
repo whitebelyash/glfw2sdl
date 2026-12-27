@@ -350,10 +350,10 @@ GLFWAPI int glfwGetKey(GLFWwindow *handle, int key)
         return GLFW_RELEASE;
     }
 
-    if (window->stickyKeys && window->keys[key] == _GLFW_STICK_PRESS)
+    if (window->keys[key] == _GLFW_STICK_PRESS)
     {
         window->keys[key] = GLFW_RELEASE;
-        return GLFW_PRESS;
+        return window->stickyKeys ? GLFW_PRESS : GLFW_RELEASE;
     }
 
     return window->keys[key];
@@ -422,10 +422,10 @@ GLFWAPI int glfwGetMouseButton(GLFWwindow *handle, int button)
         return GLFW_RELEASE;
     }
 
-    if (window->stickyMouseButtons && window->mouseButtons[button] == _GLFW_STICK_PRESS)
+    if (window->mouseButtons[button] == _GLFW_STICK_PRESS)
     {
         window->mouseButtons[button] = GLFW_RELEASE;
-        return GLFW_PRESS;
+        return window->stickyMouseButtons ? GLFW_PRESS : GLFW_RELEASE;
     }
 
     return window->mouseButtons[button];

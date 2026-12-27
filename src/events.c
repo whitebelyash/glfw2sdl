@@ -73,12 +73,19 @@ static void handleKeyEvent(_GLFWwindow *window, const SDL_KeyboardEvent *kev)
     else
         action = kev->down ? GLFW_PRESS : GLFW_RELEASE;
 
-    if (key >= 0 && key <= GLFW_KEY_LAST)
+    if (key >= 0 && key <= GLFW_KEY_LAST && action != GLFW_REPEAT)
     {
-        if (action == GLFW_RELEASE && window->stickyKeys)
-            window->keys[key] = _GLFW_STICK_PRESS;
+        if (action == GLFW_RELEASE)
+        {
+            if (window->stickyKeys && window->keys[key] == GLFW_PRESS)
+                window->keys[key] = _GLFW_STICK_PRESS;
+            else
+                window->keys[key] = GLFW_RELEASE;
+        }
         else
-            window->keys[key] = (char)action;
+        {
+            window->keys[key] = GLFW_PRESS;
+        }
     }
 
     const int mods = _glfwModsToGLFW(kev->mod, window->lockKeyMods);
@@ -198,7 +205,8 @@ static void handleMouseButton(_GLFWwindow *window, const SDL_MouseButtonEvent *b
 
     if (button <= GLFW_MOUSE_BUTTON_LAST)
     {
-        if (action == GLFW_RELEASE && window->stickyMouseButtons)
+        if (action == GLFW_RELEASE && window->stickyMouseButtons &&
+            window->mouseButtons[button] == GLFW_PRESS)
             window->mouseButtons[button] = _GLFW_STICK_PRESS;
         else
             window->mouseButtons[button] = action;
