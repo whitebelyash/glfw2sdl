@@ -24,6 +24,7 @@ typedef unsigned long RRCrtc;
 typedef unsigned long RROutput;
 #include <GLFW/glfw3native.h>
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -121,7 +122,7 @@ int main(void)
 
         const GLFWgammaramp *ramp = glfwGetGammaRamp(primary);
         CHECK(ramp != NULL && ramp->size == 256, "glfwGetGammaRamp size=%d",
-              ramp ? ramp->size : -1);
+              ramp ? (int)ramp->size : -1);
     }
 
     /* Joystick enumeration must not crash and must be consistent. */
@@ -139,6 +140,10 @@ int main(void)
     glfwDefaultWindowHints();
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
     glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
+    glfwWindowHint(GLFW_SOFT_FULLSCREEN, GLFW_TRUE);
+    glfwWindowHint(GLFW_SOFT_FULLSCREEN, GLFW_FALSE);
+    CHECK(glfwGetError(NULL) == GLFW_NO_ERROR,
+          "GLFW_SOFT_FULLSCREEN window hint is accepted");
 
     GLFWwindow *window = glfwCreateWindow(320, 240, "smoke test", NULL, NULL);
     CHECK(window != NULL, "glfwCreateWindow (client-api=NONE, hidden)");
@@ -166,6 +171,17 @@ int main(void)
     CHECK(glfwGetWindowAttrib(window, GLFW_VISIBLE) == GLFW_FALSE ||
           glfwGetWindowAttrib(window, GLFW_VISIBLE) == GLFW_TRUE,
           "glfwGetWindowAttrib(GLFW_VISIBLE) readable");
+
+    CHECK(glfwGetWindowAttrib(window, GLFW_SOFT_FULLSCREEN) == GLFW_FALSE,
+          "GLFW_SOFT_FULLSCREEN default attribute is false");
+    glfwSetWindowAttrib(window, GLFW_SOFT_FULLSCREEN, GLFW_TRUE);
+    CHECK(glfwGetWindowAttrib(window, GLFW_SOFT_FULLSCREEN) == GLFW_TRUE,
+          "GLFW_SOFT_FULLSCREEN attribute round-trips true");
+    glfwSetWindowAttrib(window, GLFW_SOFT_FULLSCREEN, GLFW_FALSE);
+    CHECK(glfwGetWindowAttrib(window, GLFW_SOFT_FULLSCREEN) == GLFW_FALSE,
+          "GLFW_SOFT_FULLSCREEN attribute round-trips false");
+    CHECK(glfwGetError(NULL) == GLFW_NO_ERROR,
+          "GLFW_SOFT_FULLSCREEN attribute changes leave no error");
 
     /* Input modes and state queries must round-trip. */
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
@@ -215,10 +231,85 @@ int main(void)
     glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT);
     double mx = -1, my = -1;
     glfwGetCursorPos(window, &mx, &my);
-    CHECK(mx == 0.0 || mx != -1.0, "glfwGetCursorPos works");
-    glfwSetCursorPos(window, 10.0, 20.0);
-    glfwGetCursorPos(window, &mx, &my);
-    CHECK(mx == 10.0 && my == 20.0, "glfwSetCursorPos/GetCursorPos round-trip");
+    CHECK(mx != -1.0, "glfwGetCursorPos works");
+
+    glfwGetError(NULL);
+    glfwGetCursorPos(NULL, &mx, &my);
+    CHECK(glfwGetError(NULL) == GLFW_INVALID_VALUE,
+          "glfwGetCursorPos(NULL) raises GLFW_INVALID_VALUE");
+    CHECK(mx == 0.0 && my == 0.0,
+          "glfwGetCursorPos resets outputs on error");
+
+    glfwGetError(NULL);
+    glfwSetCursorPos(NULL, 1.0, 2.0);
+    CHECK(glfwGetError(NULL) == GLFW_INVALID_VALUE,
+          "glfwSetCursorPos(NULL) raises GLFW_INVALID_VALUE");
+
+    glfwGetError(NULL);
+    glfwSetCursorPos(window, NAN, 2.0);
+    CHECK(glfwGetError(NULL) == GLFW_INVALID_VALUE,
+          "glfwSetCursorPos rejects NaN");
+    glfwGetError(NULL);
+    glfwSetCursorPos(window, 1.0, INFINITY);
+    CHECK(glfwGetError(NULL) == GLFW_INVALID_VALUE,
+          "glfwSetCursorPos rejects infinity");
+
+    /* Hidden windows cannot have input focus: setting the cursor position
+     * is a silent no-op (like GLFW) and leaves no error. */
+    if (glfwGetWindowAttrib(window, GLFW_FOCUSED) == GLFW_FALSE)
+    {
+        double bx = 0.0, by = 0.0;
+        glfwGetCursorPos(window, &bx, &by);
+        glfwSetCursorPos(window, 10.0, 20.0);
+        glfwGetCursorPos(window, &mx, &my);
+        CHECK(mx == bx && my == by,
+              "glfwSetCursorPos is ignored without input focus");
+        CHECK(glfwGetError(NULL) == GLFW_NO_ERROR,
+              "ignored glfwSetCursorPos leaves no error");
+    }
+    else
+    {
+        printf("skip - unfocused glfwSetCursorPos check (window has focus)\n");
+    }
+
+    /* Show the window so focused cursor operations can be exercised where
+     * the video backend grants focus; the dummy driver grants it. */
+    glfwShowWindow(window);
+    glfwPollEvents();
+    if (glfwGetWindowAttrib(window, GLFW_FOCUSED) == GLFW_TRUE)
+    {
+        glfwSetCursorPos(window, 10.0, 20.0);
+        glfwGetCursorPos(window, &mx, &my);
+        CHECK(mx == 10.0 && my == 20.0,
+              "glfwSetCursorPos/GetCursorPos round-trip");
+
+        /* In disabled mode the position is virtual and unbounded. */
+        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+        glfwSetCursorPos(window, -1234.5, 9876.25);
+        glfwGetCursorPos(window, &mx, &my);
+        CHECK(mx == -1234.5 && my == 9876.25,
+              "disabled cursor position is virtual and unbounded");
+
+        /* Minecraft's sequence: set position, then change cursor mode. */
+        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+        glfwSetCursorPos(window, 123.0, 45.0);
+        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+        glfwGetCursorPos(window, &mx, &my);
+        CHECK(mx == 123.0 && my == 45.0,
+              "cursor position survives immediate mode toggle");
+        glfwSetCursorPos(window, 160.0, 120.0);
+        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+        glfwPollEvents();
+        glfwGetCursorPos(window, &mx, &my);
+        CHECK(mx == 160.0 && my == 120.0,
+              "cursor position survives disabled-to-normal toggle");
+        CHECK(glfwGetError(NULL) == GLFW_NO_ERROR,
+              "cursor warp operations leave no error");
+    }
+    else
+    {
+        printf("skip - focused glfwSetCursorPos checks (window not focused)\n");
+    }
 
     /* Clipboard (dummy driver: expects failure via error path is acceptable;
      * on a real X11/Wayland session it should round-trip). */
@@ -255,6 +346,35 @@ int main(void)
         glfwGetError(NULL);
     }
 
+    /* GLFW 3.4+ cursor shapes, including those used by Minecraft 26.x. */
+    {
+        const int extraCursorShapes[] = {
+            GLFW_RESIZE_NWSE_CURSOR,
+            GLFW_RESIZE_NESW_CURSOR,
+            GLFW_RESIZE_ALL_CURSOR,
+            GLFW_NOT_ALLOWED_CURSOR
+        };
+        for (size_t i = 0;
+             i < sizeof(extraCursorShapes) / sizeof(extraCursorShapes[0]); i++)
+        {
+            glfwGetError(NULL);
+            GLFWcursor *extra = glfwCreateStandardCursor(extraCursorShapes[i]);
+            if (extra)
+            {
+                printf("ok   - glfwCreateStandardCursor(0x%08X)\n",
+                       extraCursorShapes[i]);
+                glfwDestroyCursor(extra);
+            }
+            else
+            {
+                CHECK(glfwGetError(NULL) == GLFW_PLATFORM_ERROR,
+                      "glfwCreateStandardCursor(0x%08X) fails only with "
+                      "GLFW_PLATFORM_ERROR on cursorless drivers",
+                      extraCursorShapes[i]);
+            }
+        }
+    }
+
     /* Callback registration round-trips */
     CHECK(glfwSetKeyCallback(window, NULL) == NULL,
           "glfwSetKeyCallback registers/returns previous");
@@ -287,6 +407,44 @@ int main(void)
 
     glfwDestroyWindow(window);
     window = NULL;
+
+    /* OpenGL context ownership: creation must not leave the new context
+     * current, and creating another window must preserve the current one.
+     * Headless drivers without GL support skip this section. */
+    glfwDefaultWindowHints();
+    glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
+    GLFWwindow *glWindow = glfwCreateWindow(64, 64, "smoke GL", NULL, NULL);
+    if (glWindow)
+    {
+        CHECK(glfwGetCurrentContext() == NULL,
+              "glfwCreateWindow does not make the new context current");
+        glfwMakeContextCurrent(glWindow);
+        CHECK(glfwGetCurrentContext() == glWindow,
+              "glfwMakeContextCurrent makes the context current");
+
+        GLFWwindow *glWindow2 = glfwCreateWindow(64, 64, "smoke GL 2", NULL, NULL);
+        if (glWindow2)
+        {
+            CHECK(glfwGetCurrentContext() == glWindow,
+                  "glfwCreateWindow preserves the previous current context");
+            glfwDestroyWindow(glWindow2);
+        }
+        else
+        {
+            printf("skip - second OpenGL window unavailable\n");
+            glfwGetError(NULL);
+        }
+
+        glfwMakeContextCurrent(NULL);
+        CHECK(glfwGetCurrentContext() == NULL,
+              "glfwMakeContextCurrent(NULL) releases the context");
+        glfwDestroyWindow(glWindow);
+    }
+    else
+    {
+        printf("skip - OpenGL context unavailable (error 0x%X)\n",
+               glfwGetError(NULL));
+    }
 
     /* Re-init cycle (games do init/terminate/init).  glfwInit resets hints,
      * so re-assert the headless-friendly hints before the second window. */

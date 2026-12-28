@@ -23,7 +23,7 @@ static char *_hintStringWaylandAppId;
 static void setHintString(char **slot, const char *value)
 {
     free(*slot);
-    *slot = value ? strdup(value) : NULL;
+    *slot = value ? _glfwStrdup(value) : NULL;
 }
 
 #define HINT_BOOL(hintmac, field) \
@@ -89,6 +89,7 @@ GLFWAPI void glfwWindowHint(int hint, int value)
         HINT_BOOL(GLFW_FOCUS_ON_SHOW,        focusOnShow)
         HINT_BOOL(GLFW_SCALE_TO_MONITOR,     scaleToMonitor)
         HINT_BOOL(GLFW_MOUSE_PASSTHROUGH,    mousePassthrough)
+        HINT_BOOL(GLFW_SOFT_FULLSCREEN,      softFullscreen)
 
         case GLFW_CLIENT_API:
             if (value != GLFW_OPENGL_API && value != GLFW_OPENGL_ES_API &&
@@ -964,12 +965,22 @@ GLFWAPI void glfwSetWindowMonitor(GLFWwindow *handle, GLFWmonitor *monitor,
     const float rate = (refreshRate > 0) ? (float)refreshRate : 0.0f;
     bool haveMode = false;
 
-    if (width != GLFW_DONT_CARE || height != GLFW_DONT_CARE)
+    if (!window->softFullscreen &&
+        (width != GLFW_DONT_CARE || height != GLFW_DONT_CARE))
     {
         if (SDL_GetClosestFullscreenDisplayMode(sdlMonitor->displayID,
                                                 width, height, rate,
                                                 false, &mode))
             haveMode = true;
+    }
+
+    if (window->softFullscreen)
+    {
+        /* Desktop fullscreen uses the display the window is on, so move it
+         * to the requested monitor first when necessary. */
+        SDL_Rect bounds;
+        if (SDL_GetDisplayBounds(sdlMonitor->displayID, &bounds))
+            SDL_SetWindowPosition(window->sdlWindow, bounds.x, bounds.y);
     }
 
 #if defined(__APPLE__)
@@ -1141,6 +1152,8 @@ GLFWAPI int glfwGetWindowAttrib(GLFWwindow *handle, int attrib)
             return window->focusOnShow ? GLFW_TRUE : GLFW_FALSE;
         case GLFW_SCALE_TO_MONITOR:
             return window->scaleToMonitor ? GLFW_TRUE : GLFW_FALSE;
+        case GLFW_SOFT_FULLSCREEN:
+            return window->softFullscreen ? GLFW_TRUE : GLFW_FALSE;
 
         case GLFW_CLIENT_API:
             return window->clientAPI;
@@ -1212,12 +1225,26 @@ GLFWAPI void glfwSetWindowAttrib(GLFWwindow *handle, int attrib, int value)
              * bookkeeping so the attribute reads back what was set. */
             window->mousePassthrough = value ? GLFW_TRUE : GLFW_FALSE;
             return;
+        case GLFW_SOFT_FULLSCREEN:
+            window->softFullscreen = value ? GLFW_TRUE : GLFW_FALSE;
+            if (window->fullscreen)
+            {
+                GLFWmonitor *monitor = glfwGetWindowMonitor(handle);
+                if (monitor)
+                {
+                    int width = 0, height = 0;
+                    SDL_GetWindowSize(window->sdlWindow, &width, &height);
+                    glfwSetWindowMonitor(handle, monitor, 0, 0, width, height,
+                                         GLFW_DONT_CARE);
+                }
+            }
+            return;
         default:
             _glfwInputError(GLFW_INVALID_ENUM,
                             "Invalid window attribute 0x%08X (settable attributes are "
                             "GLFW_RESIZABLE, GLFW_DECORATED, GLFW_FLOATING, "
-                            "GLFW_AUTO_ICONIFY, GLFW_FOCUS_ON_SHOW and "
-                            "GLFW_MOUSE_PASSTHROUGH)", attrib);
+                            "GLFW_AUTO_ICONIFY, GLFW_FOCUS_ON_SHOW, "
+                            "GLFW_MOUSE_PASSTHROUGH and GLFW_SOFT_FULLSCREEN)", attrib);
     }
 }
 

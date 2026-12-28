@@ -7,6 +7,11 @@ project(glfw2sdl
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    add_compile_options(-Wall -Wextra -Wpedantic -Werror)
+endif()
 
 option(GLFW_SDL_BUILD_STATIC "Also build a static glfw library" OFF)
 option(GLFW_SDL_SMOKE_TEST "Build the SDL-backed GLFW smoke test" ON)
@@ -64,10 +69,6 @@ endif()
 # monitor.c uses pow().
 if(NOT WIN32)
     target_link_libraries(glfw PRIVATE m)
-endif()
-
-if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(glfw PRIVATE -Wall -Wextra -Wno-unused-parameter)
 endif()
 
 if(WIN32)

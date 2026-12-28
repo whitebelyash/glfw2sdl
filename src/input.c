@@ -7,6 +7,8 @@
 
 #include "internal.h"
 
+#include <float.h>
+
 /* ------------------------------------------------------------------ */
 /* Cursor application (used when the mouse enters a window, when the   */
 /* window regains focus and after every cursor-mode change)            */
@@ -317,6 +319,8 @@ GLFWAPI void glfwResetPreeditText(GLFWwindow *handle)
 GLFWAPI unsigned int *glfwGetPreeditCandidate(GLFWwindow *handle,
                                               int index, int *textCount)
 {
+    _GLFW_UNUSED(handle);
+    _GLFW_UNUSED(index);
     if (textCount) *textCount = 0;
     imeCheckInit();
     /* Preedit candidates are only produced on Windows in real GLFW; the
@@ -348,10 +352,10 @@ GLFWAPI int glfwGetKey(GLFWwindow *handle, int key)
         return GLFW_RELEASE;
     }
 
-    if (window->stickyKeys && window->keys[key] == _GLFW_STICK_PRESS)
+    if (window->keys[key] == _GLFW_STICK_PRESS)
     {
         window->keys[key] = GLFW_RELEASE;
-        return GLFW_PRESS;
+        return window->stickyKeys ? GLFW_PRESS : GLFW_RELEASE;
     }
 
     return window->keys[key];
@@ -420,10 +424,10 @@ GLFWAPI int glfwGetMouseButton(GLFWwindow *handle, int button)
         return GLFW_RELEASE;
     }
 
-    if (window->stickyMouseButtons && window->mouseButtons[button] == _GLFW_STICK_PRESS)
+    if (window->mouseButtons[button] == _GLFW_STICK_PRESS)
     {
         window->mouseButtons[button] = GLFW_RELEASE;
-        return GLFW_PRESS;
+        return window->stickyMouseButtons ? GLFW_PRESS : GLFW_RELEASE;
     }
 
     return window->mouseButtons[button];
@@ -446,6 +450,12 @@ GLFWAPI void glfwGetCursorPos(GLFWwindow *handle, double *xpos, double *ypos)
         return;
     }
 
+    if (!window)
+    {
+        _glfwInputError(GLFW_INVALID_VALUE, "Invalid window handle");
+        return;
+    }
+
     if (xpos) *xpos = window->virtualX;
     if (ypos) *ypos = window->virtualY;
 }
@@ -460,11 +470,41 @@ GLFWAPI void glfwSetCursorPos(GLFWwindow *handle, double xpos, double ypos)
         return;
     }
 
+    if (!window)
+    {
+        _glfwInputError(GLFW_INVALID_VALUE, "Invalid window handle");
+        return;
+    }
+
+    if (xpos != xpos || xpos < -DBL_MAX || xpos > DBL_MAX ||
+        ypos != ypos || ypos < -DBL_MAX || ypos > DBL_MAX)
+    {
+        _glfwInputError(GLFW_INVALID_VALUE,
+                        "Invalid cursor position %f %f", xpos, ypos);
+        return;
+    }
+
+    /* GLFW ignores cursor position changes while the window lacks input
+     * focus. */
+    if (!(SDL_GetWindowFlags(window->sdlWindow) & SDL_WINDOW_INPUT_FOCUS))
+        return;
+
     window->virtualX = xpos;
     window->virtualY = ypos;
 
-    if (!window->relativeMode)
-        SDL_WarpMouseInWindow(window->sdlWindow, (float)xpos, (float)ypos);
+    /* Clamp to float before casting because SDL takes float coordinates and
+     * an out-of-range double-to-float conversion is undefined. */
+    const float fx = xpos > FLT_MAX ? FLT_MAX
+                   : (xpos < -FLT_MAX ? -FLT_MAX : (float)xpos);
+    const float fy = ypos > FLT_MAX ? FLT_MAX
+                   : (ypos < -FLT_MAX ? -FLT_MAX : (float)ypos);
+
+    /* Warp even in GLFW_CURSOR_DISABLED mode: in SDL relative mode this does
+     * not move the system pointer, but updates the position SDL restores
+     * when relative mode is later disabled.  Minecraft calls
+     * glfwSetCursorPos() immediately before toggling the cursor mode, and
+     * relies on this to re-center the cursor when a menu opens. */
+    SDL_WarpMouseInWindow(window->sdlWindow, fx, fy);
 }
 
 /* ------------------------------------------------------------------ */
@@ -538,6 +578,10 @@ GLFWAPI GLFWcursor *glfwCreateStandardCursor(int shape)
         case GLFW_HAND_CURSOR:      sdlShape = SDL_SYSTEM_CURSOR_POINTER;  break;
         case GLFW_HRESIZE_CURSOR:   sdlShape = SDL_SYSTEM_CURSOR_EW_RESIZE; break;
         case GLFW_VRESIZE_CURSOR:   sdlShape = SDL_SYSTEM_CURSOR_NS_RESIZE; break;
+        case GLFW_RESIZE_NWSE_CURSOR: sdlShape = SDL_SYSTEM_CURSOR_NWSE_RESIZE; break;
+        case GLFW_RESIZE_NESW_CURSOR: sdlShape = SDL_SYSTEM_CURSOR_NESW_RESIZE; break;
+        case GLFW_RESIZE_ALL_CURSOR:  sdlShape = SDL_SYSTEM_CURSOR_MOVE; break;
+        case GLFW_NOT_ALLOWED_CURSOR: sdlShape = SDL_SYSTEM_CURSOR_NOT_ALLOWED; break;
         default:
             _glfwInputError(GLFW_INVALID_ENUM, "Invalid standard cursor shape 0x%08X",
                             shape);
@@ -640,6 +684,7 @@ GLFWAPI void glfwSetCursor(GLFWwindow *handle, GLFWcursor *cursorHandle)
 
 GLFWAPI void glfwSetClipboardString(GLFWwindow *handle, const char *string)
 {
+    _GLFW_UNUSED(handle);
     if (!_glfw.initialized)
     {
         _glfwInputError(GLFW_NOT_INITIALIZED, "GLFW is not initialized");
@@ -654,6 +699,7 @@ GLFWAPI void glfwSetClipboardString(GLFWwindow *handle, const char *string)
 
 GLFWAPI const char *glfwGetClipboardString(GLFWwindow *handle)
 {
+    _GLFW_UNUSED(handle);
     if (!_glfw.initialized)
     {
         _glfwInputError(GLFW_NOT_INITIALIZED, "GLFW is not initialized");

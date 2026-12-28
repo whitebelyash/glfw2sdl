@@ -17,11 +17,24 @@ bool _glfwCreateContext(_GLFWwindow *window, _GLFWwindow *share)
     if (!window->sdlWindow)
         return false;
 
-    if (share && share->context)
+    /* SDL_GL_CreateContext() makes the new context current on the calling
+     * thread, but GLFW leaves whatever context was current before creation
+     * untouched (typically none).  Save and restore it around creation so
+     * the calling thread does not keep the new context current. */
+    SDL_Window *previousWindow = SDL_GL_GetCurrentWindow();
+    SDL_GLContext previousContext = SDL_GL_GetCurrentContext();
+    bool sharing = share && share->context;
+
+    if (sharing)
     {
         /* SDL shares the new context with the *current* one, so make the
          * share window's context current first. */
-        SDL_GL_MakeCurrent(share->sdlWindow, share->context);
+        if (!SDL_GL_MakeCurrent(share->sdlWindow, share->context))
+        {
+            _glfwInputError(GLFW_PLATFORM_ERROR,
+                            "SDL_GL_MakeCurrent failed: %s", SDL_GetError());
+            return false;
+        }
         SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 1);
     }
 
@@ -30,10 +43,32 @@ bool _glfwCreateContext(_GLFWwindow *window, _GLFWwindow *share)
     {
         _glfwInputError(GLFW_API_UNAVAILABLE,
                         "SDL_GL_CreateContext failed: %s", SDL_GetError());
+    }
+
+    if (sharing)
+        SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 0);
+
+    /* Restore the caller's previous context (or release the new one).  Do
+     * this even when creation failed, since the temporary share context may
+     * have been made current above. */
+    bool restored;
+    if (previousContext)
+        restored = SDL_GL_MakeCurrent(previousWindow, previousContext);
+    else
+        restored = SDL_GL_MakeCurrent(NULL, NULL);
+
+    if (!window->context)
+        return false;
+
+    if (!restored)
+    {
+        _glfwInputError(GLFW_PLATFORM_ERROR,
+                        "SDL_GL_MakeCurrent failed: %s", SDL_GetError());
+        SDL_GL_DestroyContext(window->context);
+        window->context = NULL;
         return false;
     }
 
-    SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 0);
     return true;
 }
 
