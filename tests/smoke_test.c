@@ -408,6 +408,44 @@ int main(void)
     glfwDestroyWindow(window);
     window = NULL;
 
+    /* OpenGL context ownership: creation must not leave the new context
+     * current, and creating another window must preserve the current one.
+     * Headless drivers without GL support skip this section. */
+    glfwDefaultWindowHints();
+    glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
+    GLFWwindow *glWindow = glfwCreateWindow(64, 64, "smoke GL", NULL, NULL);
+    if (glWindow)
+    {
+        CHECK(glfwGetCurrentContext() == NULL,
+              "glfwCreateWindow does not make the new context current");
+        glfwMakeContextCurrent(glWindow);
+        CHECK(glfwGetCurrentContext() == glWindow,
+              "glfwMakeContextCurrent makes the context current");
+
+        GLFWwindow *glWindow2 = glfwCreateWindow(64, 64, "smoke GL 2", NULL, NULL);
+        if (glWindow2)
+        {
+            CHECK(glfwGetCurrentContext() == glWindow,
+                  "glfwCreateWindow preserves the previous current context");
+            glfwDestroyWindow(glWindow2);
+        }
+        else
+        {
+            printf("skip - second OpenGL window unavailable\n");
+            glfwGetError(NULL);
+        }
+
+        glfwMakeContextCurrent(NULL);
+        CHECK(glfwGetCurrentContext() == NULL,
+              "glfwMakeContextCurrent(NULL) releases the context");
+        glfwDestroyWindow(glWindow);
+    }
+    else
+    {
+        printf("skip - OpenGL context unavailable (error 0x%X)\n",
+               glfwGetError(NULL));
+    }
+
     /* Re-init cycle (games do init/terminate/init).  glfwInit resets hints,
      * so re-assert the headless-friendly hints before the second window. */
     glfwTerminate();
